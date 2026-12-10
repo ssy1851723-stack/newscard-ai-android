@@ -27,7 +27,7 @@ jobs:
       - name: Install Android SDK packages
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platform-tools" "platforms;android-36" "platforms;android-37-ext1" "build-tools;36.0.0"
       - name: Locate and extract Android project
         id: project
         shell: bash
@@ -55,6 +55,29 @@ jobs:
           PROJECT_DIR="$(dirname "$PROJECT_FILE")"
           echo "project_dir=$PROJECT_DIR" >> "$GITHUB_OUTPUT"
           echo "Android project: $PROJECT_DIR"
+      - name: Align Compose compile SDK extension
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re, sys
+          root = Path("${{ steps.project.outputs.project_dir }}")
+          candidates = [root / "app" / "build.gradle.kts", root / "app" / "build.gradle"]
+          target = next((p for p in candidates if p.exists()), None)
+          if target is None:
+              print("App Gradle file not found; cannot set compileSdkExtension.", file=sys.stderr)
+              sys.exit(1)
+          text = target.read_text()
+          if re.search(r"compileSdkExtension\\s*=\\s*1", text):
+              print("compileSdkExtension 1 already configured.")
+          elif re.search(r"compileSdk\\s*=\\s*37\\b", text):
+              text = re.sub(r"(compileSdk\\s*=\\s*37\\b)", r"\\1\\n    compileSdkExtension = 1", text, count=1)
+              target.write_text(text)
+              print(f"Added compileSdkExtension = 1 to {target}")
+          else:
+              print("Could not safely identify compileSdk = 37 in " + str(target), file=sys.stderr)
+              sys.exit(1)
+          PY
       - name: Build debug APK
         run: gradle --no-daemon -p "${{ steps.project.outputs.project_dir }}" assembleDebug
       - uses: actions/upload-artifact@v4
