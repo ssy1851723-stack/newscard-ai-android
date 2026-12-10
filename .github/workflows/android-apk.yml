@@ -9,6 +9,7 @@ on:
       - '**/*.gradle*'
       - 'gradle/**'
       - '.github/workflows/android-apk.yml'
+      - 'build-trigger.txt'
 permissions:
   contents: read
 jobs:
