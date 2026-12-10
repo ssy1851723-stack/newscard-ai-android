@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - 'NewsCardAI-Android-Source-*.zip'
+      - 'NewsCardAI-PhoneBuild-Kit-*.zip'
       - '**/*.kt'
       - '**/*.gradle*'
       - 'gradle/**'
@@ -31,6 +32,14 @@ jobs:
         shell: bash
         run: |
           ZIP_FILE="$(find . -maxdepth 1 -type f -name 'NewsCardAI-Android-Source-*.zip' -print -quit)"
+          if [ -z "$ZIP_FILE" ]; then
+            KIT_FILE="$(find . -maxdepth 1 -type f -name 'NewsCardAI-PhoneBuild-Kit-*.zip' -print -quit)"
+            if [ -n "$KIT_FILE" ]; then
+              mkdir -p phone-kit
+              unzip -q "$KIT_FILE" -d phone-kit
+              ZIP_FILE="$(find phone-kit -type f -name 'NewsCardAI-Android-Source-*.zip' -print -quit)"
+            fi
+          fi
           if [ -n "$ZIP_FILE" ]; then
             mkdir -p source
             unzip -q "$ZIP_FILE" -d source
