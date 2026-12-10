@@ -1,1 +1,1 @@
-Retry build after enabling preview SDK channel.
+Rebuild after pinning Compose dependencies to compatible stable release.
