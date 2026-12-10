@@ -9,7 +9,7 @@ app.use(express.json({ limit: '12mb' }));
 const port = Number(process.env.PORT || 3000);
 const textModel = process.env.OPENAI_TEXT_MODEL || 'gpt-6.2-astra';
 const imageModel = process.env.OPENAI_IMAGE_MODEL || 'gpt-image-2.6-flare';
-const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+const client = process.env.OPENAI_API_KEY ? new OpenAI({ apiKey: process.env.OPENAI_API_KEY }) : null;
 
 app.get('/health', (_req, res) => res.json({ ok: true, service: 'NewsCard AI', textModel, imageModel, date: new Date().toISOString() }));
 
