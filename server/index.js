@@ -9,7 +9,7 @@ app.use(express.json({ limit: '12mb' }));
 const port = Number(process.env.PORT || 3000);
 const textModel = process.env.OPENAI_TEXT_MODEL || 'gpt-6.2-astra';
 const imageModel = process.env.OPENAI_IMAGE_MODEL || 'gpt-image-2.6-flare';
-const client = process.env.OPENAI_API_KEY ? new OpenAI({ apiKey: process.env.OPENAI_API_KEY }) : null;
+const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
 app.get('/health', (_req, res) => res.json({ ok: true, service: 'NewsCard AI', textModel, imageModel, date: new Date().toISOString() }));
 
@@ -40,6 +40,7 @@ app.get('/api/trending-topics', async (req, res) => {
       model: textModel,
       tools: [{ type: 'web_search', search_context_size: 'high', external_web_access: true }],
       tool_choice: 'required',
+      text: { format: { type: 'json_object' } },
       input: prompt
     });
     const data = cleanJson(response.output_text);
@@ -68,6 +69,7 @@ app.post('/api/news-cards', async (req, res) => {
       model: textModel,
       tools: [{ type: 'web_search', search_context_size: 'high', external_web_access: true }],
       tool_choice: 'required',
+      text: { format: { type: 'json_object' } },
       input: prompt
     });
     const data = cleanJson(response.output_text);

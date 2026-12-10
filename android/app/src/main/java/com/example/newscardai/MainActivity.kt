@@ -14,7 +14,6 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.MediaStore
-import android.text.Html
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
@@ -45,8 +44,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
-import org.xmlpull.v1.XmlPullParser
-import org.xmlpull.v1.XmlPullParserFactory
 import java.io.ByteArrayOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
@@ -147,17 +144,19 @@ private fun NewsCardApp() {
     val format = formats[selectedFormat]
 
     fun loadTrending() {
-        trending = when (category) {
-            "AI·기술" -> listOf("생성형 AI 최신 동향", "반도체·AI 데이터센터", "스마트폰·모바일 기술", "로봇·자율주행", "사이버 보안 이슈", "국내외 빅테크 소식")
-            "경제" -> listOf("국내 증시 주요 이슈", "금리·물가 동향", "환율과 국제 금융", "부동산 시장 동향", "기업 실적과 산업 전망", "생활 물가 변화")
-            "사회" -> listOf("오늘의 주요 사회 뉴스", "교육·노동 정책", "사건·사고와 안전", "복지·생활 정책", "지역사회 주요 이슈", "환경·기후 문제")
-            "정치" -> listOf("국내 주요 정책 발표", "국회·정당 주요 현안", "정부 정책 변화", "지방자치 주요 소식", "외교·안보 현안", "선거·정치 제도 이슈")
-            "국제" -> listOf("미국 주요 뉴스", "중국·아시아 동향", "유럽 주요 이슈", "국제 분쟁·외교", "세계 경제 동향", "글로벌 기후 정책")
-            "생활" -> listOf("건강·생활 정보", "소비자 물가와 절약", "여행·문화 소식", "주거·부동산 생활정보", "교통·안전 정보", "생활 속 디지털 기술")
-            else -> listOf("오늘의 주요 뉴스", "생성형 AI 산업 동향", "국내 증시와 금리 전망", "반도체 공급망 이슈", "글로벌 기후·에너지 정책", "생활·사회 주요 뉴스")
+        scope.launch {
+            busy = true; status = "최신 이슈를 검색하고 있습니다…"
+            try {
+                val json = withContext(Dispatchers.IO) { getJson("$serverUrl/api/trending-topics?category=${java.net.URLEncoder.encode(category, "UTF-8")}", appAccessToken) }
+                val arr = json.optJSONArray("topics") ?: JSONArray()
+                val values = (0 until arr.length()).map { arr.getJSONObject(it).optString("topic") }.filter { it.isNotBlank() }
+                if (values.isNotEmpty()) trending = values
+                trendingLoaded = true
+                status = "최신 이슈 ${values.size}개를 불러왔습니다."
+            } catch (e: Exception) {
+                status = "추천 검색 실패: ${e.message ?: "서버 연결 확인"}. 기본 주제를 표시합니다."
+            } finally { busy = false }
         }
-        trendingLoaded = true
-        status = "무료 추천 주제를 표시했습니다. 최신 기사 검색은 주제를 선택해 진행하세요."
     }
 
     MaterialTheme(colorScheme = lightColorScheme(primary = Color(0xFF315BFF), background = Color(0xFFF4F6FA), surface = Color.White)) {
@@ -172,7 +171,7 @@ private fun NewsCardApp() {
                         Column {
                             Text("NEWSCARD AI", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF315BFF), letterSpacing = 2.sp)
                             Text("오늘의 뉴스를 디자인하다", fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF171923))
-                            Text("무료 뉴스 RSS · 카드뉴스 편집 · SNS 내보내기", fontSize = 12.sp, color = Color.Gray)
+                            Text("실시간 조사 · AI 편집 · SNS 내보내기", fontSize = 12.sp, color = Color.Gray)
                         }
                         TextButton(onClick = { showSettings = !showSettings }) { Text("설정") }
                     }
@@ -180,9 +179,12 @@ private fun NewsCardApp() {
                 if (showSettings) item {
                     Surface(shape = RoundedCornerShape(18.dp), color = Color.White) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text("무료 사용 모드", fontWeight = FontWeight.Bold)
-                            Text("별도 서버 주소, 앱 토큰, OpenAI API 결제 없이 Google 뉴스 RSS에서 기사를 가져옵니다. 카드 구성은 앱 내부 규칙으로 처리합니다.", fontSize = 13.sp, color = Color.DarkGray)
-                            OutlinedButton(onClick = { loadTrending() }, modifier = Modifier.fillMaxWidth(), enabled = !busy) { Text("무료 추천 주제 새로고침") }
+                            Text("백엔드 주소", fontWeight = FontWeight.Bold)
+                            OutlinedTextField(value = serverUrl, onValueChange = { serverUrl = it.trimEnd('/') }, modifier = Modifier.fillMaxWidth(), singleLine = true, placeholder = { Text("https://your-server.example.com") })
+                            Text("배포된 백엔드의 HTTPS 주소를 입력하세요.", fontSize = 12.sp, color = Color.Gray)
+                            OutlinedTextField(value = appAccessToken, onValueChange = { appAccessToken = it }, modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("앱 접속 토큰") }, visualTransformation = PasswordVisualTransformation())
+                            Text("서버 운영자가 설정한 APP_ACCESS_TOKEN과 같은 값을 입력하세요. OpenAI API 키를 여기에 입력하지 마세요.", fontSize = 12.sp, color = Color.Gray)
+                            OutlinedButton(onClick = { loadTrending() }, modifier = Modifier.fillMaxWidth(), enabled = !busy) { Text("서버 연결 및 뉴스 추천 확인") }
                         }
                     }
                 }
@@ -198,7 +200,7 @@ private fun NewsCardApp() {
                                 }
                             }
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                                Text("무료 추천 주제", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                Text("실시간 이슈 추천", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                                 TextButton(onClick = { loadTrending() }, enabled = !busy) { Text("새로고침") }
                             }
                             Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -215,17 +217,19 @@ private fun NewsCardApp() {
                             }
                             Button(onClick = {
                                 if (topic.isBlank()) { status = "뉴스 주제를 입력하세요."; return@Button }
-                                busy = true; status = "무료 뉴스 RSS에서 기사를 가져와 카드뉴스를 구성하고 있습니다…"
+                                busy = true; status = "최신 자료를 검색하고 8장 카드뉴스를 구성하고 있습니다…"
                                 scope.launch {
                                     try {
-                                        val result = withContext(Dispatchers.IO) { fetchFreeNews(topic) }
-                                        if (result.isEmpty()) throw IllegalStateException("검색 결과가 없습니다. 주제를 조금 더 구체적으로 입력해 주세요.")
-                                        headline = topic
-                                        summary = "Google 뉴스 RSS에서 ${result.size}개 기사를 수집했습니다. 각 카드의 제목과 요약은 원문을 확인하세요."
-                                        val cover = NewsCard(topic, "최근 관련 기사를 모았습니다. 아래 카드에서 기사별 핵심 내용을 확인하고, 게시 전 원문 링크를 눌러 사실과 날짜를 확인하세요.", "무료 뉴스 RSS", "", SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.KOREA).format(Date()))
-                                        cards = listOf(cover) + result.take(7)
+                                        val json = withContext(Dispatchers.IO) { postJson("$serverUrl/api/news-cards", JSONObject().put("topic", topic).put("category", category), appAccessToken) }
+                                        headline = json.optString("headline", topic)
+                                        summary = json.optString("summary", "")
+                                        val arr = json.getJSONArray("cards")
+                                        cards = (0 until arr.length()).map { i ->
+                                            val c = arr.getJSONObject(i)
+                                            NewsCard(c.optString("title"), c.optString("body"), c.optString("sourceName"), c.optString("sourceUrl"), c.optString("publishedAt"))
+                                        }
                                         selected = 0
-                                        status = "완료: 무료 RSS 기사 ${result.size}건으로 카드뉴스 ${cards.size}장 구성. AI 생성이 아닌 원문 기반 자동 편집입니다."
+                                        status = "완료: 최신 검색 기반 ${cards.size}장 생성. 출처와 게시일을 확인하세요."
                                     } catch (e: Exception) { status = "생성 실패: ${e.message ?: "서버 연결을 확인하세요."}" }
                                     finally { busy = false }
                                 }
@@ -269,15 +273,17 @@ private fun NewsCardApp() {
                                     })
                                 }
                                 OutlinedButton(onClick = {
-                                    busy = true; status = "무료 디자인 배경을 적용하고 있습니다…"
+                                    busy = true; status = "AI 배경 이미지를 생성하고 있습니다…"
                                     scope.launch {
                                         try {
-                                            cards = cards.toMutableList().also { it[selected] = it[selected].copy(imageBase64 = "") }
-                                            status = "무료 템플릿 배경을 적용했습니다. 디자인 스튜디오에서 색상 템플릿을 선택하세요."
+                                            val prompt = "Editorial visual for Korean news topic: $topic. Card ${selected + 1}: ${cards[selected].title}. ${style.name} art direction, sophisticated news magazine, portrait layout, palette based on ${style.name}. No text, no letters, no logos, no watermark."
+                                            val result = withContext(Dispatchers.IO) { postJson("$serverUrl/api/generate-background", JSONObject().put("prompt", prompt), appAccessToken) }
+                                            cards = cards.toMutableList().also { it[selected] = it[selected].copy(imageBase64 = result.getString("imageBase64")) }
+                                            status = "AI 배경 이미지 생성 완료"
                                         } catch (e: Exception) { status = "배경 생성 실패: ${e.message}" }
                                         finally { busy = false }
                                     }
-                                }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("무료 템플릿 배경 적용") }
+                                }, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("이 카드 AI 배경 만들기") }
                             }
                         }
                     }
@@ -285,7 +291,7 @@ private fun NewsCardApp() {
                         Surface(shape = RoundedCornerShape(20.dp), color = Color.White) {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 Text("03  디자인 스튜디오", fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                                Text("20가지 무료 전문 템플릿 · 이미지 생성 API 불필요", fontSize = 12.sp, color = Color.Gray)
+                                Text("20가지 전문 템플릿", fontSize = 12.sp, color = Color.Gray)
                                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     templates.chunked(4).forEach { group ->
                                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
@@ -394,67 +400,6 @@ private fun CardPreview(card: NewsCard, index: Int, total: Int, style: DesignTem
                 Text("NEWS CARD AI  ·  ${card.publishedAt.ifBlank { "DATE NOT VERIFIED" }}", color = style.text.copy(alpha = .72f), fontSize = 8.sp, letterSpacing = .5.sp)
             }
         }
-    }
-}
-
-
-private fun fetchFreeNews(topic: String): List<NewsCard> {
-    val query = java.net.URLEncoder.encode(topic, "UTF-8")
-    val url = URL("https://news.google.com/rss/search?q=$query&hl=ko&gl=KR&ceid=KR:ko")
-    val connection = (url.openConnection() as HttpURLConnection).apply {
-        requestMethod = "GET"
-        connectTimeout = 15000
-        readTimeout = 25000
-        setRequestProperty("User-Agent", "NewsCardAI/1.0")
-    }
-    try {
-        if (connection.responseCode !in 200..299) throw IllegalStateException("뉴스 RSS 연결 오류: HTTP \${connection.responseCode}")
-        val parser = XmlPullParserFactory.newInstance().newPullParser()
-        parser.setInput(connection.inputStream, "UTF-8")
-        val articles = mutableListOf<NewsCard>()
-        var event = parser.eventType
-        var inItem = false
-        var tag = ""
-        var title = ""; var description = ""; var link = ""; var source = ""; var published = ""
-        while (event != XmlPullParser.END_DOCUMENT && articles.size < 20) {
-            when (event) {
-                XmlPullParser.START_TAG -> {
-                    tag = parser.name.lowercase(Locale.ROOT)
-                    if (tag == "item") {
-                        inItem = true; title = ""; description = ""; link = ""; source = ""; published = ""
-                    }
-                }
-                XmlPullParser.TEXT, XmlPullParser.CDSECT -> if (inItem) {
-                    val value = parser.text?.trim().orEmpty()
-                    when (tag) {
-                        "title" -> if (title.isBlank()) title = value
-                        "description" -> if (description.isBlank()) description = value
-                        "link" -> if (link.isBlank()) link = value
-                        "source" -> if (source.isBlank()) source = value
-                        "pubdate" -> if (published.isBlank()) published = value
-                    }
-                }
-                XmlPullParser.END_TAG -> if (parser.name.equals("item", true)) {
-                    inItem = false
-                    if (title.isNotBlank() && link.startsWith("http")) {
-                        val cleanTitle = Html.fromHtml(title, Html.FROM_HTML_MODE_COMPACT).toString().trim()
-                        val cleanDescription = Html.fromHtml(description, Html.FROM_HTML_MODE_COMPACT).toString()
-                            .replace(Regex("\\s+"), " ").trim().take(420)
-                        val publisher = source.ifBlank { cleanTitle.substringAfterLast(" - ", "뉴스 매체") }
-                        val cardTitle = cleanTitle.substringBeforeLast(" - ").ifBlank { cleanTitle }
-                        val date = try {
-                            val input = java.text.SimpleDateFormat("EEE, dd MMM yyyy HH:mm:ss z", Locale.US)
-                            SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.KOREA).format(input.parse(published) ?: Date())
-                        } catch (_: Exception) { published.ifBlank { "게시일 확인 필요" } }
-                        articles.add(NewsCard(cardTitle, cleanDescription.ifBlank { "기사 원문을 열어 상세 내용을 확인하세요." }, publisher, link, date))
-                    }
-                }
-            }
-            event = parser.next()
-        }
-        return articles.distinctBy { it.sourceUrl }.take(7)
-    } finally {
-        connection.disconnect()
     }
 }
 
