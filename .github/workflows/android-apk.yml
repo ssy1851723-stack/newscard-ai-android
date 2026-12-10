@@ -11,7 +11,7 @@ on:
       - '.github/workflows/android-apk.yml'
       - 'build-trigger.txt'
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -83,3 +83,23 @@ jobs:
           path: '**/build/outputs/apk/debug/*.apk'
           if-no-files-found: error
           retention-days: 14
+
+      - name: Publish backend and Android source for deployment
+        if: success()
+        shell: bash
+        run: |
+          PROJECT_DIR="${{ steps.project.outputs.project_dir }}"
+          PROJECT_ROOT="$(dirname "$PROJECT_DIR")"
+          test -d "$PROJECT_ROOT/server"
+          test -f "$PROJECT_ROOT/render.yaml"
+          cp -a "$PROJECT_ROOT/android" .
+          cp -a "$PROJECT_ROOT/server" .
+          cp -a "$PROJECT_ROOT/render.yaml" "$PROJECT_ROOT/README.md" "$PROJECT_ROOT/.gitignore" .
+          if [ -f "$PROJECT_ROOT/갤럭시_설치_실행_가이드.md" ]; then cp "$PROJECT_ROOT/갤럭시_설치_실행_가이드.md" .; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add android server render.yaml README.md .gitignore 갤럭시_설치_실행_가이드.md
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish extracted NewsCard AI source [skip ci]"
+            git push
+          fi
