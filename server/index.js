@@ -40,7 +40,6 @@ app.get('/api/trending-topics', async (req, res) => {
       model: textModel,
       tools: [{ type: 'web_search', search_context_size: 'high', external_web_access: true }],
       tool_choice: 'required',
-      text: { format: { type: 'json_object' } },
       input: prompt
     });
     const data = cleanJson(response.output_text);
@@ -69,7 +68,6 @@ app.post('/api/news-cards', async (req, res) => {
       model: textModel,
       tools: [{ type: 'web_search', search_context_size: 'high', external_web_access: true }],
       tool_choice: 'required',
-      text: { format: { type: 'json_object' } },
       input: prompt
     });
     const data = cleanJson(response.output_text);
