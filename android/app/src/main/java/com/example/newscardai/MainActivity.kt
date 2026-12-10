@@ -147,19 +147,17 @@ private fun NewsCardApp() {
     val format = formats[selectedFormat]
 
     fun loadTrending() {
-        scope.launch {
-            busy = true; status = "최신 이슈를 검색하고 있습니다…"
-            try {
-                val json = withContext(Dispatchers.IO) { getJson("$serverUrl/api/trending-topics?category=${java.net.URLEncoder.encode(category, "UTF-8")}", appAccessToken) }
-                val arr = json.optJSONArray("topics") ?: JSONArray()
-                val values = (0 until arr.length()).map { arr.getJSONObject(it).optString("topic") }.filter { it.isNotBlank() }
-                if (values.isNotEmpty()) trending = values
-                trendingLoaded = true
-                status = "최신 이슈 ${values.size}개를 불러왔습니다."
-            } catch (e: Exception) {
-                status = "추천 검색 실패: ${e.message ?: "서버 연결 확인"}. 기본 주제를 표시합니다."
-            } finally { busy = false }
+        trending = when (category) {
+            "AI·기술" -> listOf("생성형 AI 최신 동향", "반도체·AI 데이터센터", "스마트폰·모바일 기술", "로봇·자율주행", "사이버 보안 이슈", "국내외 빅테크 소식")
+            "경제" -> listOf("국내 증시 주요 이슈", "금리·물가 동향", "환율과 국제 금융", "부동산 시장 동향", "기업 실적과 산업 전망", "생활 물가 변화")
+            "사회" -> listOf("오늘의 주요 사회 뉴스", "교육·노동 정책", "사건·사고와 안전", "복지·생활 정책", "지역사회 주요 이슈", "환경·기후 문제")
+            "정치" -> listOf("국내 주요 정책 발표", "국회·정당 주요 현안", "정부 정책 변화", "지방자치 주요 소식", "외교·안보 현안", "선거·정치 제도 이슈")
+            "국제" -> listOf("미국 주요 뉴스", "중국·아시아 동향", "유럽 주요 이슈", "국제 분쟁·외교", "세계 경제 동향", "글로벌 기후 정책")
+            "생활" -> listOf("건강·생활 정보", "소비자 물가와 절약", "여행·문화 소식", "주거·부동산 생활정보", "교통·안전 정보", "생활 속 디지털 기술")
+            else -> listOf("오늘의 주요 뉴스", "생성형 AI 산업 동향", "국내 증시와 금리 전망", "반도체 공급망 이슈", "글로벌 기후·에너지 정책", "생활·사회 주요 뉴스")
         }
+        trendingLoaded = true
+        status = "무료 추천 주제를 표시했습니다. 최신 기사 검색은 주제를 선택해 진행하세요."
     }
 
     MaterialTheme(colorScheme = lightColorScheme(primary = Color(0xFF315BFF), background = Color(0xFFF4F6FA), surface = Color.White)) {
