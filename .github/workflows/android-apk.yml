@@ -7,7 +7,6 @@ on:
       - '**/*.kt'
       - '**/*.gradle*'
       - 'gradle/**'
-      - '.github/workflows/android-apk.yml'
 permissions:
   contents: read
 jobs:
