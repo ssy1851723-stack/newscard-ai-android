@@ -3,6 +3,7 @@ on:
   workflow_dispatch:
   push:
     paths:
+      - 'NewsCardAI-Android-Source-*.zip'
       - '**/*.kt'
       - '**/*.gradle*'
       - 'gradle/**'
@@ -12,22 +13,44 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.6.0'
       - name: Install Android SDK packages
         run: |
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platform-tools" "platforms;android-37" "build-tools;37.0.0"
-      - name: Build debug APK
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+      - name: Locate and extract Android project
+        id: project
+        shell: bash
         run: |
-          chmod +x ./gradlew
-          ./gradlew assembleDebug
+          ZIP_FILE="$(find . -maxdepth 1 -type f -name 'NewsCardAI-Android-Source-*.zip' -print -quit)"
+          if [ -n "$ZIP_FILE" ]; then
+            mkdir -p source
+            unzip -q "$ZIP_FILE" -d source
+            PROJECT_FILE="$(find source -type f -name settings.gradle.kts -print -quit)"
+          else
+            PROJECT_FILE="$(find . -type f -name settings.gradle.kts -not -path './.gradle/*' -print -quit)"
+          fi
+          if [ -z "$PROJECT_FILE" ]; then
+            echo "Android settings.gradle.kts not found. Upload NewsCardAI-Android-Source-*.zip to the repository root."
+            exit 1
+          fi
+          PROJECT_DIR="$(dirname "$PROJECT_FILE")"
+          echo "project_dir=$PROJECT_DIR" >> "$GITHUB_OUTPUT"
+          echo "Android project: $PROJECT_DIR"
+      - name: Build debug APK
+        run: gradle --no-daemon -p "${{ steps.project.outputs.project_dir }}" assembleDebug
       - uses: actions/upload-artifact@v4
         with:
           name: NewsCardAI-debug-apk
           path: '**/build/outputs/apk/debug/*.apk'
           if-no-files-found: error
+          retention-days: 14
