@@ -33,21 +33,26 @@ jobs:
         id: project
         shell: bash
         run: |
-          ZIP_FILE="$(find . -maxdepth 1 -type f -name 'NewsCardAI-Android-Source-*.zip' -print -quit)"
-          if [ -z "$ZIP_FILE" ]; then
-            KIT_FILE="$(find . -maxdepth 1 -type f -name 'NewsCardAI-PhoneBuild-Kit-*.zip' -print -quit)"
-            if [ -n "$KIT_FILE" ]; then
-              mkdir -p phone-kit
-              unzip -q "$KIT_FILE" -d phone-kit
-              ZIP_FILE="$(find phone-kit -type f -name 'NewsCardAI-Android-Source-*.zip' -print -quit)"
-            fi
-          fi
-          if [ -n "$ZIP_FILE" ]; then
-            mkdir -p source
-            unzip -q "$ZIP_FILE" -d source
-            PROJECT_FILE="$(find source -type f -name settings.gradle.kts -print -quit)"
+          if [ -f "./android/settings.gradle.kts" ]; then
+            PROJECT_FILE="./android/settings.gradle.kts"
+            echo "Using checked-in Android source; ignoring the older source ZIP."
           else
-            PROJECT_FILE="$(find . -type f -name settings.gradle.kts -not -path './.gradle/*' -print -quit)"
+            ZIP_FILE="$(find . -maxdepth 1 -type f -name 'NewsCardAI-Android-Source-*.zip' -print -quit)"
+            if [ -z "$ZIP_FILE" ]; then
+              KIT_FILE="$(find . -maxdepth 1 -type f -name 'NewsCardAI-PhoneBuild-Kit-*.zip' -print -quit)"
+              if [ -n "$KIT_FILE" ]; then
+                mkdir -p phone-kit
+                unzip -q "$KIT_FILE" -d phone-kit
+                ZIP_FILE="$(find phone-kit -type f -name 'NewsCardAI-Android-Source-*.zip' -print -quit)"
+              fi
+            fi
+            if [ -n "$ZIP_FILE" ]; then
+              mkdir -p source
+              unzip -q "$ZIP_FILE" -d source
+              PROJECT_FILE="$(find source -type f -name settings.gradle.kts -print -quit)"
+            else
+              PROJECT_FILE="$(find . -type f -name settings.gradle.kts -not -path './.gradle/*' -print -quit)"
+            fi
           fi
           if [ -z "$PROJECT_FILE" ]; then
             echo "Android settings.gradle.kts not found. Upload NewsCardAI-Android-Source-*.zip to the repository root."
@@ -104,10 +109,14 @@ jobs:
           PROJECT_ROOT="$(dirname "$PROJECT_DIR")"
           test -d "$PROJECT_ROOT/server"
           test -f "$PROJECT_ROOT/render.yaml"
-          cp -a "$PROJECT_ROOT/android" .
-          cp -a "$PROJECT_ROOT/server" .
-          cp -a "$PROJECT_ROOT/render.yaml" "$PROJECT_ROOT/README.md" "$PROJECT_ROOT/.gitignore" .
-          if [ -f "$PROJECT_ROOT/갤럭시_설치_실행_가이드.md" ]; then cp "$PROJECT_ROOT/갤럭시_설치_실행_가이드.md" .; fi
+          if [ "$PROJECT_DIR" != "./android" ]; then
+            cp -a "$PROJECT_ROOT/android" .
+            cp -a "$PROJECT_ROOT/server" .
+            cp -a "$PROJECT_ROOT/render.yaml" "$PROJECT_ROOT/README.md" "$PROJECT_ROOT/.gitignore" .
+            if [ -f "$PROJECT_ROOT/갤럭시_설치_실행_가이드.md" ]; then cp "$PROJECT_ROOT/갤럭시_설치_실행_가이드.md" .; fi
+          else
+            echo "Building checked-in Android source; no ZIP extraction sync is needed."
+          fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add android server render.yaml README.md .gitignore 갤럭시_설치_실행_가이드.md
