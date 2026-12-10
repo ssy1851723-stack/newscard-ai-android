@@ -114,8 +114,15 @@ class MainActivity : ComponentActivity() {
 private fun NewsCardApp() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var serverUrl by remember { mutableStateOf("") }
-    var appAccessToken by remember { mutableStateOf("") }
+    val settingsPrefs = remember { context.getSharedPreferences("newscard_ai_settings", android.content.Context.MODE_PRIVATE) }
+    var serverUrl by remember { mutableStateOf(settingsPrefs.getString("server_url", "") ?: "") }
+    var appAccessToken by remember { mutableStateOf(settingsPrefs.getString("app_access_token", "") ?: "") }
+    LaunchedEffect(serverUrl, appAccessToken) {
+        settingsPrefs.edit()
+            .putString("server_url", serverUrl)
+            .putString("app_access_token", appAccessToken)
+            .apply()
+    }
     var topic by remember { mutableStateOf("오늘의 주요 AI·기술 뉴스") }
     var category by remember { mutableStateOf("AI·기술") }
     var cards by remember { mutableStateOf(listOf<NewsCard>()) }
@@ -381,7 +388,7 @@ private fun CardPreview(card: NewsCard, index: Int, total: Int, style: DesignTem
             Spacer(Modifier.weight(textPosition))
             val horizontal = when (textAlignment) { "가운데" -> Alignment.CenterHorizontally; "오른쪽" -> Alignment.End; else -> Alignment.Start }
             val composeTextAlign = when (textAlignment) { "가운데" -> TextAlign.Center; "오른쪽" -> TextAlign.End; else -> TextAlign.Start }
-            val family = when (fontChoice) { "명조" -> FontFamily.Serif; else -> FontFamily.SansSerif }
+            val family = when (fontChoice) { "명조" -> FontFamily.Serif; "좁은 고딕" -> FontFamily.SansSerif; else -> FontFamily.SansSerif }
             Column(verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = horizontal) {
                 Text(card.title, color = style.text, fontSize = (25f * fontScale).sp, lineHeight = (32f * fontScale).sp, fontWeight = FontWeight.ExtraBold, fontFamily = family, textAlign = composeTextAlign, modifier = Modifier.fillMaxWidth())
                 Box(Modifier.width(48.dp).height(4.dp).clip(RoundedCornerShape(4.dp)).background(style.accent))

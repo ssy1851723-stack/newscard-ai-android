@@ -15,7 +15,7 @@ Android Studio project for turning current, web-researched news into editable In
 
 ## Requirements
 
-- Android Studio with Android SDK 37 and JDK 17+
+- Android Studio with Android SDK 36 and JDK 17+
 - Android 10 / API 29 or newer (the ZIP export uses MediaStore Downloads)
 - Node.js 20+
 - An OpenAI API key with Responses API web-search access and image-generation access
@@ -75,3 +75,9 @@ The app instructs the model to separate confirmed facts from analysis, distingui
 - Review copyright, publisher terms, attribution, privacy policy, and Play Store disclosures before public distribution.
 
 This source bundle has not been device-tested or signed in this environment. No APK installation or Play Store publication is claimed.
+
+
+## v1.3.0 업데이트
+- 앱 서버 주소와 접속 토큰을 앱 내부 설정에 저장해 다음 실행에도 유지합니다.
+- 뉴스 추천과 카드 생성 요청은 Responses API 웹 검색 도구를 필수로 호출하도록 설정했습니다.
+- 앱 백업을 비활성화해 저장된 서버 접속 토큰이 Android 백업으로 옮겨지지 않도록 했습니다.

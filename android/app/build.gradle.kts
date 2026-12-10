@@ -5,13 +5,13 @@ plugins {
 
 android {
     namespace = "com.example.newscardai"
-    compileSdk = 37
+    compileSdk = 36
     defaultConfig {
         applicationId = "com.example.newscardai"
         minSdk = 29
-        targetSdk = 37
-        versionCode = 3
-        versionName = "1.2.0"
+        targetSdk = 36
+        versionCode = 5
+        versionName = "1.4.0"
     }
     buildFeatures { compose = true }
     compileOptions {
@@ -41,16 +41,18 @@ dependencies {
 }
 
 
-// CI_COMPAT_COMPOSE_PIN
+// CI_COMPAT_ANDROIDX_PIN
 configurations.configureEach {
     resolutionStrategy.eachDependency {
-        if (requested.group in listOf(
+        when (requested.group) {
             "androidx.compose.animation",
             "androidx.compose.foundation",
             "androidx.compose.runtime",
-            "androidx.compose.ui"
-        )) {
-            useVersion("1.9.4")
+            "androidx.compose.ui" -> useVersion("1.9.4")
+            "androidx.compose.material3" -> useVersion("1.4.0")
+            "androidx.compose.material" -> useVersion("1.8.3")
+            "androidx.lifecycle" -> useVersion("2.9.4")
+            "androidx.activity" -> useVersion("1.10.1")
         }
     }
 }
