@@ -28,7 +28,7 @@ jobs:
       - name: Install Android SDK packages
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platform-tools" "platforms;android-36" "build-tools;36.0.0" --channel=3
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platform-tools" "platforms;android-36" "build-tools;36.0.0" "platforms;android-37" "build-tools;37.0.0" --channel=3
       - name: Locate and extract Android project
         id: project
         shell: bash
@@ -56,6 +56,21 @@ jobs:
           PROJECT_DIR="$(dirname "$PROJECT_FILE")"
           echo "project_dir=$PROJECT_DIR" >> "$GITHUB_OUTPUT"
           echo "Android project: $PROJECT_DIR"
+      - name: Set compileSdk compatible with AndroidX dependencies
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          root = Path("${{ steps.project.outputs.project_dir }}")
+          target = root / "app" / "build.gradle.kts"
+          text = target.read_text()
+          updated, count = re.subn(r'compileSdk\s*=\s*36', 'compileSdk = 37', text, count=1)
+          if count != 1:
+              raise SystemExit("Could not find compileSdk = 36 to update.")
+          target.write_text(updated)
+          print("Updated compileSdk to 37 for AndroidX dependency metadata.")
+          PY
       - name: Pin Compose libraries to compatible release
         shell: bash
         run: |
