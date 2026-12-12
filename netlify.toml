@@ -1,0 +1,9 @@
+[build]
+  command = "mkdir -p public .netlify/functions-src /tmp/jigu && unzip -o jiguhancut_studio_v3.zip -d /tmp/jigu && cp -R /tmp/jigu/jigu_work/. public/ && cp -R /tmp/jigu/jigu_work/netlify/functions/. .netlify/functions-src/"
+  publish = "public"
+  functions = ".netlify/functions-src"
+
+[[redirects]]
+  from = "/api/ai-draft"
+  to = "/.netlify/functions/ai-draft"
+  status = 200
